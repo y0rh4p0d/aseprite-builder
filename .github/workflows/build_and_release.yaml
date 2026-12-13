@@ -20,17 +20,29 @@ jobs:
   fetch-aseprite-info:
     name: Fetch deps info
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       download-link: ${{ steps.aseprite-link.outputs.download-link }}
       release-tag: ${{ steps.aseprite-link.outputs.release-tag }}
     steps:
       - name: Fetch Aseprite release link
         id: aseprite-link
-        uses: a1393323447/fetch-release@main
-        with:
-            group: aseprite
-            repo: aseprite
-            match: Aseprite-.*?-Source.zip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Authenticated request via gh avoids the anonymous API rate limit.
+          tag=$(gh release view --repo aseprite/aseprite --json tagName --jq .tagName)
+          link=$(gh release view "$tag" --repo aseprite/aseprite --json assets \
+            --jq '.assets[] | select(.name | test("^Aseprite-.*-Source\\.zip$")) | .url' | head -n1)
+          if [[ -z "$tag" || -z "$link" ]]; then
+            echo "Failed to find Aseprite source release (tag='$tag', link='$link')" >&2
+            exit 1
+          fi
+          echo "Latest Aseprite release: $tag"
+          echo "release-tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "download-link=$link" >> "$GITHUB_OUTPUT"
 
   create-release:
     name: Create Release
