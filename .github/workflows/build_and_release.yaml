@@ -95,7 +95,7 @@ jobs:
         shell: bash
         run: |
           choco install unzip -y --no-progress
-          unzip -v | head -n1
+          command -v unzip
       - name: Install Aseprite
         shell: bash
         run: |
