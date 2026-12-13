@@ -88,6 +88,14 @@ jobs:
             libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev \
             libfontconfig1-dev
       - uses: actions/checkout@v7
+      - name: Install unzip (Windows)
+        # windows-latest Git Bash no longer ships unzip; third-party actions
+        # such as aseprite/get-ninja still call it.
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install unzip -y --no-progress
+          unzip -v | head -n1
       - name: Install Aseprite
         shell: bash
         run: |
